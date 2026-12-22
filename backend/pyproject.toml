@@ -5,9 +5,13 @@ description = "Per-session RAG backend with verified page/line citations"
 requires-python = ">=3.11"
 dependencies = [
     "bcrypt>=5.1.0",
+    "beautifulsoup4>=4.15.0",
+    "ebooklib>=0.21",
     "fastapi>=0.168.4",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "pymupdf>=2.3",
+    "python-docx>=1.2.0",
     "python-multipart>=0.0.37",
     "sqlmodel>=0.0.51",
     "uvicorn[standard]>=0.58.0",
