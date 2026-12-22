@@ -31,3 +31,5 @@ class ParsedDoc:
     ocr_pages: list[int] = field(default_factory=list)
     title: str = ""
     page_sizes: dict[int, tuple[float, float]] = field(default_factory=dict)
+    # printed page number per PDF page ("207", "xiv"), when the book has one
+    page_labels: dict[int, str] = field(default_factory=dict)

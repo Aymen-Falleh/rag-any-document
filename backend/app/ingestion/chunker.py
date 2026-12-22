@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from app.ingestion.types import Line, ParsedDoc
 
 _SENT = re.compile(r"(?<=[.!?…])\s+")
+_HYPHENS = ("-", "\u2010", "\u2011", "\u00ad")
 
 
 def est_tokens(text: str) -> int:
@@ -77,7 +78,9 @@ class _Builder:
     def render(self, ord_: int, section: str) -> ChunkData:
         text, refs = "", []
         for ln in self.lines:
-            if text.endswith("-") and ln.text[:1].islower():  # de-hyphenate across lines
+            # de-hyphenate across lines; books use ASCII "-" but also U+2010 "‐",
+            # U+2011 and soft hyphens ("sys‐\ntem" -> "system")
+            if text.endswith(_HYPHENS) and ln.text[:1].islower():
                 text = text[:-1]
             elif text:
                 text += "\n"

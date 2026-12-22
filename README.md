@@ -10,9 +10,11 @@ Upload a book, an article or a report (**PDF, scanned PDF, DOCX, EPUB, TXT, MD**
 
 - **Proof that can't be hallucinated.** The LLM only names the excerpt and a quote. The server finds the quote in the stored source text (exact match, then fuzzy match ≥ 90) and computes page, line numbers and bounding boxes from a per-chunk line map. Invented quotes are dropped, and an answer without verified evidence becomes "not found".
 - **Strict isolation** between users, sessions and documents, enforced at six independent layers. The isolation test suite was mutation-tested: it fails when the tenant filter is removed.
-- **Hybrid retrieval** in **Qdrant**: multilingual dense vectors (`intfloat/multilingual-e5-small`, int8 ONNX) plus sparse BM25, fused with RRF, then a local cross-encoder reranker. Qdrant uses payload-based multi-tenancy (`user_id`/`session_id` tenant indexes).
+- **Query planning**: the LLM rewrites each question into 2–3 searches phrased the way the book would word the answer; results are fused with RRF.
+- **Hybrid retrieval** in **Qdrant**: multilingual dense vectors (`intfloat/multilingual-e5-small`, int8 ONNX) plus sparse BM25, fused with RRF, then a local cross-encoder reranker whose ranking is fused with the retrieval ranking. Qdrant uses payload-based multi-tenancy (`user_id`/`session_id` tenant indexes).
 - **Conversation memory per session**: follow-ups are rewritten into standalone queries, and older turns are folded into a rolling summary.
-- **Free to run**: local CPU embeddings, and free-tier LLMs with automatic fallback: Gemini 3.5 Flash → Flash-Lite → Groq `gpt-oss-120b`, with a circuit breaker.
+- **Free to run**: local CPU embeddings, and free-tier LLMs with automatic fallback across five quota pools, with a circuit breaker and a retry round.
+- **Printed page numbers**: "page 229 (printed p. 205)", taken from PDF page labels or from the book's own footer numbers.
 - **OCR** for scanned pages with Tesseract (eng/fra/ara), keeping line positions.
 - **Multilingual**: ask in French about an English document and get a French answer citing the English source.
 
@@ -26,10 +28,20 @@ flowchart LR
     BE --> ING["Ingestion<br/>parse · OCR · clean · chunk"]
     ING --> EMB["Local embeddings<br/>e5-small + BM25"] --> Q[(Qdrant)]
     ING --> DB[(SQLite<br/>chunks + line maps)]
-    BE --> RAG["Chat<br/>condense → hybrid search → rerank<br/>→ answer → verify quotes"]
+    BE --> RAG["Chat<br/>plan queries → multi-query hybrid search<br/>→ rank fusion → answer → verify quotes"]
     RAG --> Q & DB
     RAG --> LLM{{Gemini → Groq}}
 ```
+
+## Tested on real books
+
+Five real books (673-page technical, fully scanned 337-page psychology, fiction, science, self-help), 34 reader-style questions, run repeatedly:
+
+- **98.3%** of answered questions correct with a verified page and line proof (116/118); every out-of-scope trap refused
+- Retrieval recall@8 **28/28** (no LLM involved)
+- A 337-page scanned book OCR'd and indexed in ~6.5 min on a 4-core laptop
+
+The 16 problems found on the way and how each was fixed: **[docs/evaluation.md](docs/evaluation.md)**. Rerun with `backend/eval/`.
 
 ## Stack
 
@@ -39,7 +51,7 @@ flowchart LR
 | Parsing | PyMuPDF (line-level bboxes), python-docx, ebooklib, Tesseract OCR |
 | Retrieval | Qdrant (dense + sparse, RRF), fastembed (e5-small int8, BM25, MiniLM reranker) |
 | Proof | rapidfuzz quote alignment → char-offset line map → page/line/bbox |
-| LLM | Gemini 3.5 Flash / Flash-Lite, Groq gpt-oss-120b (REST, JSON mode) |
+| LLM | 5 free quota pools: Gemini 3.5 Flash / Flash-Lite, Groq gpt-oss-120b / qwen3.8-27b / gpt-oss-20b (REST, JSON mode); light planner chain |
 | Frontend | Next.js 15, React 19, Tailwind 4, react-pdf |
 | Ops | Docker Compose, uv, GitHub PR workflow |
 
@@ -67,7 +79,7 @@ The first ingestion downloads the local models (~220 MB) into `data/models`.
 cd backend && uv run pytest
 ```
 
-There are 41 tests (one is skipped when Tesseract is installed). They run without Docker or API keys (they use in-memory Qdrant, a deterministic embedder and a fake LLM that records prompts). They cover:
+There are 60 tests (one is skipped when Tesseract is installed). They run without Docker or API keys (they use in-memory Qdrant, a deterministic embedder and a fake LLM that records prompts). They cover:
 
 - **Isolation**: cross-user 404s on every route; exact-match queries never return another session's chunks; history never leaks between sessions; the document filter can't reach other sessions; deletes purge vectors, rows and files.
 - **Citations**: exact page/line for single- and multi-line quotes; fuzzy quotes resolve to the source text; fabricated quotes are rejected; real line numbers for TXT.

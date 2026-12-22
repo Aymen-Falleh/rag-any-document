@@ -76,8 +76,10 @@ class VectorRepository:
             self.collection, "document_id", models.PayloadSchemaType.KEYWORD
         )
 
-    def upsert(self, points: list[ChunkPoint], batch: int = 64) -> None:
+    def upsert(self, points: list[ChunkPoint], batch: int = 32, on_batch=None) -> None:
         for i in range(0, len(points), batch):
+            if on_batch:
+                on_batch(i, len(points))
             part = points[i : i + batch]
             dense, sparse = self.embedder.embed_passages([p.text for p in part])
             self.client.upsert(

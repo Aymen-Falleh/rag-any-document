@@ -25,6 +25,8 @@ class DocumentOut(BaseModel):
     error: str | None
     page_count: int
     ocr_pages: int
+    progress: int
+    progress_note: str
     summary: str | None
     created_at: datetime
 

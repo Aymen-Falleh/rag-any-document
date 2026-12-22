@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter
@@ -11,6 +12,8 @@ from app.llm.router import get_llm
 from app.models import Message
 from app.rag.chat_service import answer_turn
 from app.services.container import get_reranker, get_vector_repo
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions/{session_id}", tags=["chat"])
 
@@ -46,10 +49,25 @@ def list_messages(sess: OwnedSession, db: DB):
 @router.post("/chat")
 async def chat(body: ChatIn, sess: OwnedSession, db: DB):
     async def stream():
-        async for event in answer_turn(
-            db, get_llm(), get_vector_repo(), get_reranker(), sess, body.message, body.document_ids
-        ):
-            yield f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+        def sse(event: dict) -> str:
+            return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+        try:
+            async for event in answer_turn(
+                db,
+                get_llm(),
+                get_vector_repo(),
+                get_reranker(),
+                sess,
+                body.message,
+                body.document_ids,
+            ):
+                yield sse(event)
+        except Exception:  # never cut the stream mid-way: tell the UI what happened
+            log.exception("chat turn failed")
+            yield sse(
+                {"type": "error", "message": "Something went wrong answering this. Please retry."}
+            )
 
     return StreamingResponse(
         stream(),

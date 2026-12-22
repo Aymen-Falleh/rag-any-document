@@ -9,6 +9,8 @@ export type Doc = {
   error: string | null;
   page_count: number;
   ocr_pages: number;
+  progress: number;
+  progress_note: string;
   summary: string | null;
   created_at: string;
 };

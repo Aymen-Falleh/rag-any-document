@@ -133,3 +133,17 @@ def test_no_markers_without_evidence(client, tmp_path):
     )
     answer, evidence, _ = chat(client, a, sa1, "codeword?")
     assert evidence == [] and not re.search(r"\[\d\]", answer)
+
+
+def test_planner_queries_stay_inside_the_session(client, tmp_path):
+    a, _, (sa1, _, _), _ = _setup(client, tmp_path)
+
+    def planner(system, messages, json_mode):
+        if '"queries"' in system:  # planner tries to search for another session's content
+            return '{"question": "codeword?", "queries": ["MANGO ocean tides", "KIWI volcanoes"]}'
+        return '{"found": false, "answer": "", "evidence": []}'
+
+    client.llm.responder = planner
+    chat(client, a, sa1, "codeword?")
+    excerpts = excerpts_in_prompt(client.llm.calls[-1]).split("Question:")[0]
+    assert "MANGO" not in excerpts and "KIWI" not in excerpts

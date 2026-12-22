@@ -46,6 +46,9 @@ class Document(SQLModel, table=True):
     error: str | None = None
     page_count: int = 0
     ocr_pages: int = 0
+    page_labels_json: str = "{}"
+    progress: int = 0  # 0-100 while processing
+    progress_note: str = ""  # e.g. "Reading scanned pages (OCR) 120/335"  # PDF page -> printed page number, when the book has them
     summary: str | None = None
     created_at: datetime = Field(default_factory=_now)
 

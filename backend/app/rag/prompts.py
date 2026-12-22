@@ -10,15 +10,30 @@ Rules:
 Reply with JSON only, in this exact shape:
 {"found": true, "answer": "text with [1] markers", "evidence": [{"n": 1, "quote": "exact words from excerpt 1"}]}"""
 
-CONDENSE_SYSTEM = """Rewrite the user's latest message into a standalone search query for the documents, \
-using the conversation for context (resolve pronouns like "it", "that chapter", "the second point"). \
-Keep the user's language. Output only the rewritten query, nothing else."""
+PLAN_SYSTEM = """You prepare searches over a document (a book, article or report) for a user's question.
+
+Reply with JSON only:
+{"question": "...", "queries": ["...", "..."]}
+
+- "question": the user's latest message rewritten as a complete standalone question, resolving \
+pronouns and references from the conversation ("it", "that chapter", "and after fifteen minutes?"). \
+Keep the user's language.
+- "queries": 2 or 3 short search queries that would match the passage containing the answer. \
+Phrase them the way the document itself would likely word it, e.g. a plausible sentence from the \
+text, the first-person wording a narrator would use, key names, terms and synonyms. \
+If the user's language differs from the document's likely language, include one query in the \
+document's language. Do not answer the question."""
 
 SUMMARY_SYSTEM = """Summarize this conversation between a user and a document assistant in under 150 words. \
 Keep the topics asked about, key answers, and any names/numbers that later questions may refer to."""
 
 DOC_SUMMARY_SYSTEM = """Write a 2-3 sentence overview of this document from its opening text: what it is, \
 its subject and its structure. Use the document's language."""
+
+REPAIR_PROMPT = """None of your quotes could be found word-for-word in the excerpts. Reply again \
+with the same JSON shape. For each [n], copy one or two complete sentences EXACTLY as they appear in \
+excerpt n (same words, same order). If the excerpts do not actually support the answer, set "found" \
+to false."""
 
 NOT_FOUND = "I couldn't find this in the document(s) for this session."
 

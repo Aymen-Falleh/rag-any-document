@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
     groq_model: str = "openai/gpt-oss-120b"
+    # Free tiers rate-limit *per model*, so every extra model is another quota pool.
+    groq_fallback_models: str = "qwen/qwen3.8-27b,openai/gpt-oss-20b"
+    # Small, fast chain for query planning so it doesn't spend the answer models' quota
+    planner_models: str = (
+        "groq:openai/gpt-oss-20b,groq:qwen/qwen3.8-27b,gemini:gemini-3.5-flash-lite"
+    )
     llm_provider: str = "auto"  # auto | gemini | groq | fake
 
     # Auth
@@ -42,8 +48,10 @@ class Settings(BaseSettings):
 
     # Retrieval
     prefetch_k: int = 30
-    top_k: int = 6
-    max_context_tokens: int = 6000
+    rerank_candidates: int = 40  # union of all planned queries, fused, then reranked
+    top_k: int = 8  # passages sent to the LLM (plus neighbours within budget)
+    # excerpts budget; keeps the whole prompt under Groq free tier's 8k tokens/minute
+    max_context_tokens: int = 4000
     history_turns: int = 6
     summarize_after_turns: int = 12
 

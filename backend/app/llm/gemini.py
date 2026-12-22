@@ -33,7 +33,7 @@ class GeminiLLM:
                 )
         except httpx.HTTPError as exc:
             raise LLMUnavailable(f"{self.name}: {type(exc).__name__} {exc}") from exc
-        if r.status_code in (404, 429) or r.status_code >= 500:
+        if r.status_code in (404, 413, 429) or r.status_code >= 500:
             raise LLMUnavailable(f"{self.name}: HTTP {r.status_code}")
         if r.status_code != 200:
             raise LLMError(f"{self.name}: HTTP {r.status_code} {r.text[:300]}")

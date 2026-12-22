@@ -63,7 +63,8 @@ export function Documents({
       {error && <p className="text-xs text-danger">{error}</p>}
       <ul className="space-y-1">
         {docs.map((d) => (
-          <li key={d.id} className="flex items-center gap-2 rounded-md bg-panel px-3 py-2 text-sm">
+          <li key={d.id} className="rounded-md bg-panel px-3 py-2 text-sm">
+            <div className="flex items-center gap-2">
             <button
               onClick={() => d.status === "ready" && onOpen(d)}
               className="flex-1 truncate text-left hover:text-accent"
@@ -78,6 +79,7 @@ export function Documents({
               title={d.error ?? ""}
             >
               {STATUS[d.status]}
+              {d.status === "processing" && d.progress > 0 ? ` ${d.progress}%` : ""}
               {d.status === "ready" && d.layout === "page_line" ? ` · ${d.page_count} p.` : ""}
               {d.ocr_pages ? ` · OCR ${d.ocr_pages}` : ""}
             </span>
@@ -91,6 +93,18 @@ export function Documents({
             >
               ×
             </button>
+            </div>
+            {(d.status === "processing" || d.status === "pending") && (
+              <div className="mt-2">
+                <div className="h-1 overflow-hidden rounded bg-line">
+                  <div
+                    className="h-full bg-accent transition-[width] duration-500"
+                    style={{ width: `${Math.max(3, d.progress)}%` }}
+                  />
+                </div>
+                {d.progress_note && <div className="mt-1 text-xs text-muted">{d.progress_note}…</div>}
+              </div>
+            )}
           </li>
         ))}
       </ul>

@@ -78,3 +78,12 @@ def test_first_upload_names_untitled_session(client):
         headers=h,
     )
     assert client.get(f"/sessions/{sid}", headers=h).json()["title"] == "Moby Dick"
+
+
+def test_progress_reaches_100_and_is_exposed(client, tmp_path):
+    h = register(client, "finn")
+    sid = client.post("/sessions", json={}, headers=h).json()["id"]
+    with open(make_pdf(tmp_path / "b.pdf"), "rb") as f:
+        did = client.post(f"/sessions/{sid}/documents", files={"file": ("b.pdf", f)}, headers=h).json()["id"]
+    doc = client.get(f"/sessions/{sid}/documents/{did}", headers=h).json()
+    assert doc["status"] == "ready" and doc["progress"] == 100 and doc["progress_note"] == ""

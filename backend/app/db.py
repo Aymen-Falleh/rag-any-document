@@ -38,7 +38,36 @@ def set_engine(engine) -> None:
 def init_db() -> None:
     from app import models  # noqa: F401  (register tables)
 
-    SQLModel.metadata.create_all(get_engine())
+    engine = get_engine()
+    SQLModel.metadata.create_all(engine)
+    _add_missing_columns(engine)
+
+
+def _add_missing_columns(engine) -> None:
+    """create_all never alters existing tables: add columns introduced after a DB was
+    created (nullable / defaulted only). Enough for this project; use Alembic beyond."""
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                default = (
+                    col.default.arg
+                    if col.default is not None and not callable(col.default.arg)
+                    else None
+                )
+                ddl = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col.type.compile(engine.dialect)}'
+                if default is not None:
+                    ddl += " DEFAULT " + (
+                        f"'{default}'" if isinstance(default, str) else str(default)
+                    )
+                conn.execute(text(ddl))
 
 
 def get_db() -> Iterator[Session]:

@@ -20,3 +20,10 @@ frontend/out/
 
 # browser test artifacts
 .playwright-mcp/
+
+# local test books (copyrighted, never commit)
+test_documents/
+
+# evaluation local state and results
+backend/eval/.state.json
+backend/eval/results/

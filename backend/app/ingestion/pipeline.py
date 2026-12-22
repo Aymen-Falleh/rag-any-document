@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from pathlib import Path
 
 from sqlmodel import Session
@@ -36,9 +37,30 @@ def process_document(document_id: str) -> None:
         doc.status = DocStatus.processing
         db.add(doc)
         db.commit()
+        last = {"t": 0.0}
+
+        def progress(pct: int, note: str, force: bool = False) -> None:
+            # big books report hundreds of steps; write at most ~2x per second
+            now = time.monotonic()
+            if force or now - last["t"] > 0.5:
+                last["t"] = now
+                doc.progress, doc.progress_note = max(0, min(99, pct)), note
+                db.add(doc)
+                db.commit()
+
         try:
             path = stored_path(doc)
-            parsed = clean(parse(path, s.ocr_languages))
+            progress(2, "Reading the document", force=True)
+            parsed = clean(
+                parse(
+                    path,
+                    s.ocr_languages,
+                    on_progress=lambda d, t: progress(
+                        2 + int(38 * d / max(t, 1)), f"Reading scanned pages (OCR) {d}/{t}"
+                    ),
+                )
+            )
+            progress(40, "Splitting into passages", force=True)
             pieces = chunk(parsed, s.chunk_tokens, s.chunk_overlap)
             if not pieces:
                 raise UnsupportedDocument("No readable text in document")
@@ -68,6 +90,7 @@ def process_document(document_id: str) -> None:
             doc.layout = parsed.layout
             doc.page_count = parsed.page_count
             doc.ocr_pages = len(parsed.ocr_pages)
+            doc.page_labels_json = json.dumps(parsed.page_labels)
             db.commit()
 
             get_vector_repo().upsert(
@@ -83,8 +106,12 @@ def process_document(document_id: str) -> None:
                         else f"{title}\n{r.text}",
                     )
                     for r in rows
-                ]
+                ],
+                on_batch=lambda d, t: progress(
+                    45 + int(54 * d / max(t, 1)), f"Indexing passages {d}/{t}"
+                ),
             )
+            doc.progress, doc.progress_note = 100, ""
             # searchable now: don't make the user wait on the (optional) LLM summary
             doc.status = DocStatus.ready
             db.add(doc)

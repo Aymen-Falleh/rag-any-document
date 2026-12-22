@@ -12,9 +12,9 @@ def _answer_with(quote_for_excerpt):
     """Fake LLM: cite the excerpt that contains `needle`, quoting `quote_for_excerpt(text)`."""
 
     def responder(system, messages, json_mode):
-        if not json_mode:
-            return "standalone query"
-        prompt = messages[-1].content
+        if not json_mode or '"queries"' in system:  # query planner call
+            return "{}"
+        prompt = next(m.content for m in reversed(messages) if "Excerpts:" in m.content)
         blocks = prompt.split("Excerpts:\n\n", 1)[1].split("\n\nQuestion:")[0].split("\n\n---\n\n")
         for b in blocks:
             n = int(b[1 : b.index("]")])
@@ -103,3 +103,92 @@ def test_find_quote_and_labels():
     assert location_label("page_line", 4, 40, 5, 2) == "page 4 line 40 – page 5 line 2"
     assert location_label("chapter_paragraph", 3, 12, 3, 12) == "chapter 3, paragraph 12"
     assert location_label("paragraph", 1, 2, 1, 4) == "paragraphs 2–4"
+
+
+def test_provider_error_becomes_error_event_not_broken_stream(client, tmp_path):
+    from app.llm.base import LLMError
+
+    h = register(client, "reader")
+    sid = client.post("/sessions", json={"title": "Book"}, headers=h).json()["id"]
+    upload(client, h, sid, make_pdf(tmp_path / "book.pdf"))
+
+    def boom(system, messages, json_mode):
+        if json_mode and '"queries"' not in system:
+            raise LLMError("HTTP 400 request too large")
+        return "q"
+
+    client.llm.responder = boom
+    _, ev, events = chat(client, h, sid, "topic1x1")
+    assert events[-1]["type"] == "error" and ev == []
+
+
+def test_mislabelled_excerpt_number_is_recovered(client, tmp_path):
+    h = register(client, "reader")
+    sid = client.post("/sessions", json={"title": "Book"}, headers=h).json()["id"]
+    upload(client, h, sid, make_pdf(tmp_path / "book.pdf"))
+    target = body_line(2, 6)
+
+    def responder(system, messages, json_mode):
+        if not json_mode or '"queries"' in system:
+            return "{}"
+        # quote is genuine but the model claims it came from a non-existent/other excerpt
+        return json.dumps(
+            {"found": True, "answer": "Yes [9].", "evidence": [{"n": 9, "quote": target}]}
+        )
+
+    client.llm.responder = responder
+    _, ev, _ = chat(client, h, sid, "topic2x6")
+    assert ev and ev[0]["location"] == "page 2, line 6" and ev[0]["quote"] == target
+
+
+def test_planner_queries_find_passage_the_question_words_miss(client, tmp_path):
+    h = register(client, "reader")
+    sid = client.post("/sessions", json={"title": "Novel"}, headers=h).json()["id"]
+    p = tmp_path / "novel.txt"
+    filler = "\n".join(
+        f"Filler sentence number {i} about the weather and the sea." for i in range(400)
+    )
+    p.write_text(
+        filler + "\nI am a forensic psychotherapist and I work with damaged people.\n" + filler
+    )
+    upload(client, h, sid, p)
+    target = "I am a forensic psychotherapist"
+
+    def responder(system, messages, json_mode):
+        if '"queries"' in system:
+            return '{"question": "What is the narrator job?", "queries": ["I am a forensic psychotherapist"]}'
+        prompt = messages[-1].content
+        if target in prompt:
+            return json.dumps(
+                {
+                    "found": True,
+                    "answer": "A therapist [1].",
+                    "evidence": [{"n": 1, "quote": target}],
+                }
+            )
+        return json.dumps({"found": False, "answer": "", "evidence": []})
+
+    client.llm.responder = responder
+    _, ev, _ = chat(client, h, sid, "What is the narrator job?")
+    assert ev and ev[0]["location"] == "line 401"
+
+
+def test_empty_quote_gets_one_repair_attempt(client, tmp_path):
+    h = register(client, "reader")
+    sid = client.post("/sessions", json={"title": "Book"}, headers=h).json()["id"]
+    upload(client, h, sid, make_pdf(tmp_path / "book.pdf"))
+    target = body_line(3, 2)
+    calls = {"answer": 0}
+
+    def responder(system, messages, json_mode):
+        if '"queries"' in system:
+            return "{}"
+        calls["answer"] += 1
+        quote = "" if calls["answer"] == 1 else target  # first reply has an empty quote
+        return json.dumps(
+            {"found": True, "answer": "Yes [1].", "evidence": [{"n": 1, "quote": quote}]}
+        )
+
+    client.llm.responder = responder
+    _, ev, _ = chat(client, h, sid, "topic3x2")
+    assert calls["answer"] == 2 and ev and ev[0]["location"] == "page 3, line 2"

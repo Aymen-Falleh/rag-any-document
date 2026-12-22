@@ -26,7 +26,8 @@ class GroqLLM:
                 )
         except httpx.HTTPError as exc:
             raise LLMUnavailable(f"{self.name}: {type(exc).__name__} {exc}") from exc
-        if r.status_code == 429 or r.status_code >= 500:
+        # 413 = request over the free-tier tokens-per-minute cap: another provider may take it
+        if r.status_code in (413, 429) or r.status_code >= 500:
             raise LLMUnavailable(f"{self.name}: HTTP {r.status_code}")
         if r.status_code != 200:
             raise LLMError(f"{self.name}: HTTP {r.status_code} {r.text[:300]}")

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pymupdf
 
-from app.ingestion.ocr import ocr_page_dict
+from app.ingestion.ocr import fix_ocr_digits, looks_like_text, ocr_pages
 from app.ingestion.types import Layout, Line, ParsedDoc
 
 SUPPORTED = {
@@ -22,16 +22,18 @@ SUPPORTED = {
 }
 
 MIN_TEXT_CHARS = 20  # below this a PDF page is treated as scanned
+_BULLETS = {"•", "◦", "▪", "■", "●", "○", "‣", "∙", "·", "–", "-", "*"}
 
 
 class UnsupportedDocument(ValueError):
     pass
 
 
-def parse(path: Path, ocr_languages: str = "eng") -> ParsedDoc:
+def parse(path: Path, ocr_languages: str = "eng", on_progress=None) -> ParsedDoc:
+    """on_progress(done, total) is called while scanned pages are OCR'd."""
     ext = path.suffix.lower()
     if ext == ".pdf":
-        return parse_pdf(path, ocr_languages)
+        return parse_pdf(path, ocr_languages, on_progress)
     if ext == ".docx":
         return parse_docx(path)
     if ext == ".epub":
@@ -52,33 +54,49 @@ def _dict_lines(d: dict) -> list[tuple[str, tuple, float]]:
         for ln in block.get("lines", []):
             spans = ln.get("spans", [])
             text = "".join(s["text"] for s in spans).strip()
-            if not text:
+            if not text or text in _BULLETS:
+                # a lone bullet glyph is its own PDF "line" but not a visual line of
+                # text; keeping it would split sentences and shift line numbers
                 continue
             size = max((s.get("size", 0) for s in spans), default=0)
             out.append((text, tuple(round(v, 1) for v in ln["bbox"]), size))
     return out
 
 
-def parse_pdf(path: Path, ocr_languages: str) -> ParsedDoc:
+def parse_pdf(path: Path, ocr_languages: str, on_progress=None) -> ParsedDoc:
     doc = pymupdf.open(path)
     if doc.needs_pass:
         raise UnsupportedDocument("Password-protected PDF")
     lines: list[Line] = []
-    ocr_pages: list[int] = []
+    ocr_pages_done: list[int] = []
     raw_pages: list[tuple[int, list[tuple[str, tuple, float]]]] = []
     page_sizes = {}
+    labels: dict[int, str] = {}
+    has_labels = bool(doc.get_page_labels())
+    scanned: list[int] = []
     for page in doc:
         pno = page.number + 1
         page_sizes[pno] = (page.rect.width, page.rect.height)
-        d = page.get_text("dict", sort=True)
-        plines = _dict_lines(d)
+        label = page.get_label() if has_labels else ""
+        if label and label != str(pno):
+            labels[pno] = label
+        plines = _dict_lines(page.get_text("dict", sort=True))
         if sum(len(t) for t, _, _ in plines) < MIN_TEXT_CHARS:
-            ocr = ocr_page_dict(page, ocr_languages)
-            if ocr is not None:
-                plines = _dict_lines(ocr)
-                if plines:
-                    ocr_pages.append(pno)
+            scanned.append(pno)
         raw_pages.append((pno, plines))
+
+    if scanned:  # parallel OCR of image-only pages
+        ocr = ocr_pages(str(path), scanned, ocr_languages, on_page=on_progress)
+        for i, (pno, plines) in enumerate(raw_pages):
+            if pno in ocr:
+                olines = [
+                    (fix_ocr_digits(t), bbox, size)
+                    for t, bbox, size in _dict_lines(ocr[pno])
+                    if looks_like_text(t)
+                ]
+                if olines:
+                    raw_pages[i] = (pno, olines)
+                    ocr_pages_done.append(pno)
 
     sizes = [s for _, pl in raw_pages for _, _, s in pl if s]
     body = statistics.median(sizes) if sizes else 0
@@ -94,7 +112,13 @@ def parse_pdf(path: Path, ocr_languages: str) -> ParsedDoc:
             "(install tesseract-ocr)."
         )
     return ParsedDoc(
-        Layout.page_line, lines, doc.page_count, ocr_pages, meta_title or path.stem, page_sizes
+        Layout.page_line,
+        lines,
+        doc.page_count,
+        ocr_pages_done,
+        meta_title or path.stem,
+        page_sizes,
+        labels,
     )
 
 

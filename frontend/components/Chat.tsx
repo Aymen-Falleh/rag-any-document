@@ -11,7 +11,7 @@ const STAGES: Record<string, string> = {
   verifying: "Checking every quote against the source",
 };
 
-type Turn = Message & { pending?: boolean; stage?: string; error?: string };
+type Turn = Message & { pending?: boolean; stage?: string; error?: string; question?: string };
 
 /** Render [n] markers as small superscript chips that open the proof. */
 function AnswerText({ text, evidence, onOpen }: { text: string; evidence: Evidence[]; onOpen: (e: Evidence) => void }) {
@@ -69,12 +69,31 @@ export function Chat({
     const q = input.trim();
     if (!q || busy) return;
     setInput("");
+    await ask(q);
+  }
+
+  /** Retry a failed question: drop the failed pair, ask again. */
+  async function retry(q: string) {
+    if (busy) return;
+    setTurns((t) => t.slice(0, -2));
+    await ask(q);
+  }
+
+  async function ask(q: string) {
     setBusy(true);
     const now = new Date().toISOString();
     setTurns((t) => [
       ...t,
       { id: -Date.now(), role: "user", content: q, citations: [], created_at: now },
-      { id: -Date.now() - 1, role: "assistant", content: "", citations: [], created_at: now, pending: true },
+      {
+        id: -Date.now() - 1,
+        role: "assistant",
+        content: "",
+        citations: [],
+        created_at: now,
+        pending: true,
+        question: q,
+      },
     ]);
     const patch = (fn: (t: Turn) => Turn) => setTurns((all) => [...all.slice(0, -1), fn(all[all.length - 1])]);
     try {
@@ -115,7 +134,18 @@ export function Chat({
             ) : (
               <div key={t.id} className="rounded-xl border border-line bg-panel px-5 py-4">
                 {t.error ? (
-                  <p className="text-danger">{t.error}</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-danger">{t.error}</p>
+                    {t.question && t === turns[turns.length - 1] && (
+                      <button
+                        onClick={() => retry(t.question!)}
+                        disabled={busy}
+                        className="shrink-0 rounded-md border border-line px-3 py-1 text-sm hover:border-accent hover:text-accent disabled:opacity-50"
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
                 ) : t.content ? (
                   <AnswerText text={t.content} evidence={t.citations} onOpen={onOpenEvidence} />
                 ) : (

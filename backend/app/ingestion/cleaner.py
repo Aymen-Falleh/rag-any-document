@@ -41,25 +41,52 @@ def clean(doc: ParsedDoc) -> ParsedDoc:
         return doc.page_sizes.get(p, (0, 0))[1] or None
 
     margin_lines = {
-        p: {i for i, ln in enumerate(pl) if _in_margin(ln, i, len(pl), height(p))}
+        p: {
+            i
+            for i, ln in enumerate(pl)
+            if not ln.is_heading and _in_margin(ln, i, len(pl), height(p))
+        }
         for p, pl in pages.items()
     }
     counts: Counter[str] = Counter()
     for p, pl in pages.items():
         counts.update({_norm(pl[i].text) for i in margin_lines[p]})
-    threshold = max(3, int(len(pages) * 0.5))
-    repeated = {k for k, c in counts.items() if c >= threshold}
+    # Books alternate running headers (title on even pages, chapter title on odd
+    # pages), so a header can appear on <50% of pages, or only within one chapter.
+    # Short, non-heading margin text repeated on 3+ pages is treated as a header.
+    repeated = {k for k, c in counts.items() if c >= 3}
 
     out: list[Line] = []
+    printed: dict[int, int] = {}  # PDF page -> number printed in its margin
     for p in sorted(pages):
-        kept = [
-            ln
-            for i, ln in enumerate(pages[p])
-            if not (
-                i in margin_lines[p] and (_norm(ln.text) in repeated or _PAGE_NUM.match(ln.text))
-            )
-        ]
+        kept = []
+        for i, ln in enumerate(pages[p]):
+            if i in margin_lines[p] and (_norm(ln.text) in repeated or _PAGE_NUM.match(ln.text)):
+                m = _NUM.search(ln.text)
+                if m and p not in printed:
+                    printed[p] = int(m.group(0))
+                continue
+            kept.append(ln)
         for j, ln in enumerate(kept, start=1):
             out.append(Line(ln.page, j, ln.text, ln.bbox, ln.is_heading))
     doc.lines = out
+    if not doc.page_labels:
+        doc.page_labels = infer_page_labels(printed)
     return doc
+
+
+_NUM = re.compile(r"(?<!\d)\d{1,4}(?!\d)")
+
+
+def infer_page_labels(printed: dict[int, int], min_support: int = 3) -> dict[int, str]:
+    """Printed page = PDF page + constant offset across the body of a book. Take the
+    most common offset among detected numbers (robust to OCR misreads and stray
+    digits) and apply it to every page between the first and last supporting page."""
+    offsets = Counter(n - p for p, n in printed.items())
+    if not offsets:
+        return {}
+    offset, support = offsets.most_common(1)[0]
+    if support < min_support:
+        return {}
+    pages_ok = [p for p, n in printed.items() if n - p == offset]
+    return {p: str(p + offset) for p in range(min(pages_ok), max(pages_ok) + 1) if p + offset > 0}
