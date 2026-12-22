@@ -1,0 +1,88 @@
+"""Background ingestion: parse → clean → chunk → store rows → embed + index → summary."""
+
+import asyncio
+import json
+import logging
+from pathlib import Path
+
+from sqlmodel import Session
+
+from app.config import get_settings
+from app.db import get_engine
+from app.ingestion.chunker import chunk
+from app.ingestion.cleaner import clean
+from app.ingestion.parsers import UnsupportedDocument, parse
+from app.llm.base import ChatMessage, LLMUnavailable
+from app.llm.router import get_llm
+from app.models import Chunk, Document, DocStatus
+from app.rag.prompts import DOC_SUMMARY_SYSTEM
+from app.rag.vector_repo import ChunkPoint
+from app.services.container import get_vector_repo
+
+log = logging.getLogger(__name__)
+
+
+def stored_path(doc: Document) -> Path:
+    ext = Path(doc.filename).suffix.lower()
+    return get_settings().uploads_dir / doc.user_id / doc.session_id / f"{doc.id}{ext}"
+
+
+def process_document(document_id: str) -> None:
+    s = get_settings()
+    with Session(get_engine()) as db:
+        doc = db.get(Document, document_id)
+        if doc is None:
+            return
+        doc.status = DocStatus.processing
+        db.add(doc)
+        db.commit()
+        try:
+            parsed = clean(parse(stored_path(doc), s.ocr_languages))
+            pieces = chunk(parsed, s.chunk_tokens, s.chunk_overlap)
+            if not pieces:
+                raise UnsupportedDocument("No readable text in document")
+            title = parsed.title or Path(doc.filename).stem
+            rows = [
+                Chunk(
+                    document_id=doc.id, session_id=doc.session_id, user_id=doc.user_id,
+                    ord=c.ord, section=c.section, page_start=c.page_start,
+                    line_start=c.line_start, page_end=c.page_end, line_end=c.line_end,
+                    line_map_json=json.dumps(c.line_map_rows()), text=c.text,
+                )
+                for c in pieces
+            ]
+            db.add_all(rows)
+            doc.layout = parsed.layout
+            doc.page_count = parsed.page_count
+            doc.ocr_pages = len(parsed.ocr_pages)
+            db.commit()
+
+            get_vector_repo().upsert([
+                ChunkPoint(
+                    chunk_id=r.id, document_id=doc.id, session_id=doc.session_id,
+                    user_id=doc.user_id, ord=r.ord,
+                    text=f"{title} › {r.section}\n{r.text}" if r.section else f"{title}\n{r.text}",
+                )
+                for r in rows
+            ])
+            doc.summary = _summarize(title, rows)
+            doc.status = DocStatus.ready
+        except UnsupportedDocument as exc:
+            doc.status, doc.error = DocStatus.failed, str(exc)
+        except Exception as exc:  # keep the worker alive, surface the error to the UI
+            log.exception("ingestion failed for %s", document_id)
+            doc.status, doc.error = DocStatus.failed, f"Processing error: {exc}"[:500]
+        db.add(doc)
+        db.commit()
+
+
+def _summarize(title: str, rows: list[Chunk]) -> str | None:
+    opening = "\n".join(r.text for r in rows[:4])[:6000]
+    try:
+        res = asyncio.run(
+            get_llm().complete(DOC_SUMMARY_SYSTEM, [ChatMessage("user", f"Title: {title}\n\n{opening}")])
+        )
+        return f"{title}: {res.text.strip()}"[:1200]
+    except (LLMUnavailable, RuntimeError) as exc:
+        log.warning("summary skipped: %s", exc)
+        return title

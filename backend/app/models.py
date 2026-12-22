@@ -41,6 +41,7 @@ class Document(SQLModel, table=True):
     user_id: str = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     filename: str
     mime: str
+    layout: str = "page_line"  # see app.ingestion.types.Layout
     status: DocStatus = DocStatus.pending
     error: str | None = None
     page_count: int = 0

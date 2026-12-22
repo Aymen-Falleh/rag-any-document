@@ -20,8 +20,26 @@ def client(tmp_path, monkeypatch):
     from app import models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
+
+    from qdrant_client import QdrantClient
+
+    from app.llm.fake import FakeLLM
+    from app.llm.router import LLMRouter, set_llm
+    from app.rag.reranker import NoopReranker
+    from app.rag.vector_repo import VectorRepository
+    from app.services.container import set_overrides
+    from tests.fakes import HashEmbedder
+
+    repo = VectorRepository(QdrantClient(":memory:"), "chunks", HashEmbedder())
+    repo.ensure_collection()
+    fake = FakeLLM()
+    set_overrides(vector=repo, reranker=NoopReranker())
+    set_llm(LLMRouter([fake]))
     with TestClient(create_app()) as c:
+        c.repo, c.llm = repo, fake
         yield c
+    set_overrides()
+    set_llm(None)
     db.set_engine(None)
     get_settings.cache_clear()
 
