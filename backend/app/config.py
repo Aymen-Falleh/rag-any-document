@@ -10,8 +10,9 @@ class Settings(BaseSettings):
     # LLM providers (free tiers)
     gemini_api_key: str = ""
     groq_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
-    groq_model: str = "llama-3.3-70b-versatile"
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    groq_model: str = "openai/gpt-oss-120b"
     llm_provider: str = "auto"  # auto | gemini | groq | fake
 
     # Auth
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
     dense_model: str = "intfloat/multilingual-e5-small"
     sparse_model: str = "Qdrant/bm25"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    rerank_enabled: bool = True
 
     # Ingestion
     max_upload_mb: int = 50
@@ -39,6 +41,7 @@ class Settings(BaseSettings):
     # Retrieval
     prefetch_k: int = 30
     top_k: int = 6
+    max_context_tokens: int = 6000
     history_turns: int = 6
     summarize_after_turns: int = 12
 
@@ -47,6 +50,10 @@ class Settings(BaseSettings):
     @property
     def uploads_dir(self) -> Path:
         return self.data_dir / "uploads"
+
+    @property
+    def models_dir(self) -> Path:
+        return self.data_dir / "models"
 
     @property
     def db_url(self) -> str:
