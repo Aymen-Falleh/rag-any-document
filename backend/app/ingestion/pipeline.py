@@ -14,7 +14,7 @@ from app.ingestion.cleaner import clean
 from app.ingestion.parsers import UnsupportedDocument, parse
 from app.llm.base import ChatMessage, LLMUnavailable
 from app.llm.router import get_llm
-from app.models import Chunk, Document, DocStatus
+from app.models import Chunk, DocStatus, Document
 from app.rag.prompts import DOC_SUMMARY_SYSTEM
 from app.rag.vector_repo import ChunkPoint
 from app.services.container import get_vector_repo
@@ -44,10 +44,17 @@ def process_document(document_id: str) -> None:
             title = parsed.title or Path(doc.filename).stem
             rows = [
                 Chunk(
-                    document_id=doc.id, session_id=doc.session_id, user_id=doc.user_id,
-                    ord=c.ord, section=c.section, page_start=c.page_start,
-                    line_start=c.line_start, page_end=c.page_end, line_end=c.line_end,
-                    line_map_json=json.dumps(c.line_map_rows()), text=c.text,
+                    document_id=doc.id,
+                    session_id=doc.session_id,
+                    user_id=doc.user_id,
+                    ord=c.ord,
+                    section=c.section,
+                    page_start=c.page_start,
+                    line_start=c.line_start,
+                    page_end=c.page_end,
+                    line_end=c.line_end,
+                    line_map_json=json.dumps(c.line_map_rows()),
+                    text=c.text,
                 )
                 for c in pieces
             ]
@@ -57,14 +64,21 @@ def process_document(document_id: str) -> None:
             doc.ocr_pages = len(parsed.ocr_pages)
             db.commit()
 
-            get_vector_repo().upsert([
-                ChunkPoint(
-                    chunk_id=r.id, document_id=doc.id, session_id=doc.session_id,
-                    user_id=doc.user_id, ord=r.ord,
-                    text=f"{title} › {r.section}\n{r.text}" if r.section else f"{title}\n{r.text}",
-                )
-                for r in rows
-            ])
+            get_vector_repo().upsert(
+                [
+                    ChunkPoint(
+                        chunk_id=r.id,
+                        document_id=doc.id,
+                        session_id=doc.session_id,
+                        user_id=doc.user_id,
+                        ord=r.ord,
+                        text=f"{title} › {r.section}\n{r.text}"
+                        if r.section
+                        else f"{title}\n{r.text}",
+                    )
+                    for r in rows
+                ]
+            )
             doc.summary = _summarize(title, rows)
             doc.status = DocStatus.ready
         except UnsupportedDocument as exc:
@@ -80,7 +94,9 @@ def _summarize(title: str, rows: list[Chunk]) -> str | None:
     opening = "\n".join(r.text for r in rows[:4])[:6000]
     try:
         res = asyncio.run(
-            get_llm().complete(DOC_SUMMARY_SYSTEM, [ChatMessage("user", f"Title: {title}\n\n{opening}")])
+            get_llm().complete(
+                DOC_SUMMARY_SYSTEM, [ChatMessage("user", f"Title: {title}\n\n{opening}")]
+            )
         )
         return f"{title}: {res.text.strip()}"[:1200]
     except (LLMUnavailable, RuntimeError) as exc:

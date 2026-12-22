@@ -78,7 +78,9 @@ def download(doc: OwnedDocument):
     path = stored_path(doc)
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing")
-    return FileResponse(path, media_type=doc.mime, filename=doc.filename, content_disposition_type="inline")
+    return FileResponse(
+        path, media_type=doc.mime, filename=doc.filename, content_disposition_type="inline"
+    )
 
 
 @router.delete("/{doc_id}", status_code=204)

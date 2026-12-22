@@ -36,12 +36,16 @@ def test_dehyphenation_keeps_offsets_consistent():
     c = chunk(_doc(lines))[0]
     assert "information flows" in c.text
     rows = c.line_map_rows()
-    assert c.text[rows[1][0]:].startswith("mation")
+    assert c.text[rows[1][0] :].startswith("mation")
 
 
 def test_headings_start_chunks_and_set_section():
-    lines = [Line(1, 1, "Intro", is_heading=True), Line(1, 2, "a " * 30),
-             Line(1, 3, "Methods", is_heading=True), Line(1, 4, "b " * 30)]
+    lines = [
+        Line(1, 1, "Intro", is_heading=True),
+        Line(1, 2, "a " * 30),
+        Line(1, 3, "Methods", is_heading=True),
+        Line(1, 4, "b " * 30),
+    ]
     chunks = chunk(_doc(lines), max_tokens=400)
     assert [c.section for c in chunks] == ["Intro", "Methods"]
     assert chunks[1].text.startswith("Methods")

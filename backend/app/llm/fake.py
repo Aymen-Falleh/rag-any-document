@@ -9,7 +9,9 @@ class FakeLLM:
     name = "fake"
 
     def __init__(self, responder: Callable[[str, list[ChatMessage], bool], str] | None = None):
-        self.responder = responder or (lambda s, m, j: '{"answer": "", "evidence": []}' if j else "ok")
+        self.responder = responder or (
+            lambda s, m, j: '{"answer": "", "evidence": []}' if j else "ok"
+        )
         self.calls: list[dict] = []
 
     async def complete(self, system, messages, json_mode=False, temperature=0.1):

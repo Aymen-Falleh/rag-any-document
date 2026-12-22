@@ -96,8 +96,15 @@ def location_label(layout: str, p1: int, l1: int, p2: int, l2: int) -> str:
 
 
 def verify(
-    n: int, quote: str, chunk_text: str, line_map_json: str, *, document_id: str,
-    filename: str, chunk_id: str, layout: str,
+    n: int,
+    quote: str,
+    chunk_text: str,
+    line_map_json: str,
+    *,
+    document_id: str,
+    filename: str,
+    chunk_id: str,
+    layout: str,
 ) -> Evidence | None:
     hit = find_quote(quote, chunk_text)
     if hit is None:
@@ -109,11 +116,19 @@ def verify(
     first, last = rows[0], rows[-1]
     boxes = [[r[1], *r[3:7]] for r in rows if len(r) >= 7]
     return Evidence(
-        n=n, document_id=document_id, filename=filename, chunk_id=chunk_id,
-        quote=chunk_text[start:end], page_start=first[1], line_start=first[2],
-        page_end=last[1], line_end=last[2],
+        n=n,
+        document_id=document_id,
+        filename=filename,
+        chunk_id=chunk_id,
+        quote=chunk_text[start:end],
+        page_start=first[1],
+        line_start=first[2],
+        page_end=last[1],
+        line_end=last[2],
         location=location_label(layout, first[1], first[2], last[1], last[2]),
-        layout=layout, score=score, boxes=boxes,
+        layout=layout,
+        score=score,
+        boxes=boxes,
     )
 
 

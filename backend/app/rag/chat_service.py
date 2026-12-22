@@ -19,7 +19,7 @@ from app.config import get_settings
 from app.ingestion.chunker import est_tokens
 from app.llm.base import ChatMessage, LLMUnavailable
 from app.llm.router import LLMRouter
-from app.models import ChatSession, Chunk, Document, DocStatus, Message
+from app.models import ChatSession, Chunk, DocStatus, Document, Message
 from app.rag import citations
 from app.rag.memory import load_history, maybe_summarize
 from app.rag.prompts import ANSWER_SYSTEM, CONDENSE_SYSTEM, NOT_FOUND, answer_user_prompt
@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 
 def _parse_json(text: str) -> dict:
     text = text.strip()
-    m = re.search(r"\{.*\}", text, re.S)
+    m = re.search(r"\{.*\}", text, re.DOTALL)
     try:
         return json.loads(m.group(0) if m else text)
     except (json.JSONDecodeError, AttributeError):
@@ -55,13 +55,21 @@ async def condense(llm: LLMRouter, summary: str, history: list[ChatMessage], que
 
 
 def retrieve(
-    db: Session, repo: VectorRepository, reranker: Reranker, sess: ChatSession, query: str,
+    db: Session,
+    repo: VectorRepository,
+    reranker: Reranker,
+    sess: ChatSession,
+    query: str,
     doc_ids: list[str] | None,
 ) -> list[Chunk]:
     s = get_settings()
     hits = repo.search(
-        user_id=sess.user_id, session_id=sess.id, query=query,
-        limit=s.prefetch_k, prefetch=s.prefetch_k, doc_ids=doc_ids,
+        user_id=sess.user_id,
+        session_id=sess.id,
+        query=query,
+        limit=s.prefetch_k,
+        prefetch=s.prefetch_k,
+        doc_ids=doc_ids,
     )
     if not hits:
         return []
@@ -85,8 +93,10 @@ def retrieve(
             nb.ord: nb
             for nb in db.exec(
                 select(Chunk).where(
-                    Chunk.document_id == c.document_id, Chunk.session_id == sess.id,
-                    Chunk.user_id == sess.user_id, Chunk.ord.in_([c.ord - 1, c.ord + 1]),
+                    Chunk.document_id == c.document_id,
+                    Chunk.session_id == sess.id,
+                    Chunk.user_id == sess.user_id,
+                    Chunk.ord.in_([c.ord - 1, c.ord + 1]),
                 )
             ).all()
         }
@@ -106,12 +116,15 @@ def retrieve(
 
 
 async def answer_turn(
-    db: Session, llm: LLMRouter, repo: VectorRepository, reranker: Reranker, sess: ChatSession,
-    question: str, doc_ids: list[str] | None = None,
+    db: Session,
+    llm: LLMRouter,
+    repo: VectorRepository,
+    reranker: Reranker,
+    sess: ChatSession,
+    question: str,
+    doc_ids: list[str] | None = None,
 ) -> AsyncIterator[dict]:
-    docs = {
-        d.id: d for d in db.exec(select(Document).where(Document.session_id == sess.id)).all()
-    }
+    docs = {d.id: d for d in db.exec(select(Document).where(Document.session_id == sess.id)).all()}
     if doc_ids:
         doc_ids = [d for d in doc_ids if d in docs]  # only this session's documents
     ready = [d for d in docs.values() if d.status == DocStatus.ready]
@@ -129,10 +142,18 @@ async def answer_turn(
     excerpts = []
     for i, c in enumerate(chunks, start=1):
         d = docs[c.document_id]
-        excerpts.append({
-            "n": i, "chunk": c, "doc": d, "filename": d.filename, "text": c.text,
-            "location": citations.location_label(d.layout, c.page_start, c.line_start, c.page_end, c.line_end),
-        })
+        excerpts.append(
+            {
+                "n": i,
+                "chunk": c,
+                "doc": d,
+                "filename": d.filename,
+                "text": c.text,
+                "location": citations.location_label(
+                    d.layout, c.page_start, c.line_start, c.page_end, c.line_end
+                ),
+            }
+        )
 
     provider = None
     evidence: list[citations.Evidence] = []
@@ -141,13 +162,18 @@ async def answer_turn(
     else:
         yield {"type": "status", "stage": "answering"}
         msgs = history + [
-            ChatMessage("user", answer_user_prompt(question, excerpts, [d.summary or "" for d in ready]))
+            ChatMessage(
+                "user", answer_user_prompt(question, excerpts, [d.summary or "" for d in ready])
+            )
         ]
         try:
             res = await llm.complete(ANSWER_SYSTEM, msgs, json_mode=True)
         except LLMUnavailable as exc:
             log.warning("all providers down: %s", exc)
-            yield {"type": "error", "message": "The AI providers are busy (free tier limit). Try again in a minute."}
+            yield {
+                "type": "error",
+                "message": "The AI providers are busy (free tier limit). Try again in a minute.",
+            }
             return
         provider = res.provider
         data = _parse_json(res.text)
@@ -166,8 +192,14 @@ async def answer_turn(
             seen.add((n, ev.get("quote")))
             c, d = ex["chunk"], ex["doc"]
             v = citations.verify(
-                n, str(ev.get("quote") or ""), c.text, c.line_map_json, document_id=d.id,
-                filename=d.filename, chunk_id=c.id, layout=d.layout,
+                n,
+                str(ev.get("quote") or ""),
+                c.text,
+                c.line_map_json,
+                document_id=d.id,
+                filename=d.filename,
+                chunk_id=c.id,
+                layout=d.layout,
             )
             if v:
                 evidence.append(v)
@@ -186,7 +218,9 @@ async def answer_turn(
     yield {"type": "evidence", "items": ev_dicts}
 
     db.add(Message(session_id=sess.id, role="user", content=question))
-    msg = Message(session_id=sess.id, role="assistant", content=answer, citations_json=json.dumps(ev_dicts))
+    msg = Message(
+        session_id=sess.id, role="assistant", content=answer, citations_json=json.dumps(ev_dicts)
+    )
     db.add(msg)
     db.commit()
     db.refresh(msg)

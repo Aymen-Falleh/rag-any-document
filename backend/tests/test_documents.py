@@ -47,7 +47,9 @@ def test_delete_document_removes_vectors(client, tmp_path):
     p = tmp_path / "a.txt"
     p.write_text("unique walrus content")
     with open(p, "rb") as f:
-        did = client.post(f"/sessions/{sid}/documents", files={"file": ("a.txt", f)}, headers=h).json()["id"]
+        did = client.post(
+            f"/sessions/{sid}/documents", files={"file": ("a.txt", f)}, headers=h
+        ).json()["id"]
     uid = client.get("/auth/me", headers=h).json()["id"]
     assert client.repo.search(user_id=uid, session_id=sid, query="walrus")
     assert client.delete(f"/sessions/{sid}/documents/{did}", headers=h).status_code == 204

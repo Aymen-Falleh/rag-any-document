@@ -55,7 +55,9 @@ class FastEmbedder:
         return len(next(iter(self._dense.embed(["passage: x"]))))
 
     def embed_passages(self, texts):
-        dense = [v.tolist() for v in self._dense.embed([f"passage: {t}" for t in texts], batch_size=16)]
+        dense = [
+            v.tolist() for v in self._dense.embed([f"passage: {t}" for t in texts], batch_size=16)
+        ]
         sparse = [
             SparseVec(s.indices.tolist(), s.values.tolist()) for s in self._sparse.embed(texts)
         ]

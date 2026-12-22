@@ -35,7 +35,11 @@ def _default_vector() -> VectorRepository:
 @lru_cache
 def _default_reranker() -> Reranker:
     s = get_settings()
-    return CrossEncoderReranker(s.rerank_model, str(s.models_dir)) if s.rerank_enabled else NoopReranker()
+    return (
+        CrossEncoderReranker(s.rerank_model, str(s.models_dir))
+        if s.rerank_enabled
+        else NoopReranker()
+    )
 
 
 def get_vector_repo() -> VectorRepository:

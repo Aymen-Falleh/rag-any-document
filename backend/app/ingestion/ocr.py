@@ -19,6 +19,6 @@ def ocr_page_dict(page: "pymupdf.Page", languages: str, dpi: int = 300) -> dict 
     try:
         tp = page.get_textpage_ocr(language=languages, dpi=dpi, full=True)
         return page.get_text("dict", textpage=tp, sort=True)
-    except Exception as exc:  # tesseract missing language packs, etc.
+    except Exception as exc:  # noqa: BLE001 - tesseract missing language packs, etc.
         log.warning("OCR failed on page %s: %s", page.number + 1, exc)
         return None

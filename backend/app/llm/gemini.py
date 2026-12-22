@@ -14,7 +14,10 @@ class GeminiLLM:
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [
-                {"role": "model" if m.role == "assistant" else "user", "parts": [{"text": m.content}]}
+                {
+                    "role": "model" if m.role == "assistant" else "user",
+                    "parts": [{"text": m.content}],
+                }
                 for m in messages
             ],
             "generationConfig": {"temperature": temperature},

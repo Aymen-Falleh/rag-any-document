@@ -20,7 +20,13 @@ def _answer_with(quote_for_excerpt):
             n = int(b[1 : b.index("]")])
             q = quote_for_excerpt(b)
             if q:
-                return json.dumps({"found": True, "answer": f"Here it is [{n}].", "evidence": [{"n": n, "quote": q}]})
+                return json.dumps(
+                    {
+                        "found": True,
+                        "answer": f"Here it is [{n}].",
+                        "evidence": [{"n": n, "quote": q}],
+                    }
+                )
         return json.dumps({"found": False, "answer": "", "evidence": []})
 
     return responder
@@ -47,7 +53,9 @@ def test_multi_line_quote_reports_line_range(client, tmp_path):
     sid = client.post("/sessions", json={"title": "Book"}, headers=h).json()["id"]
     upload(client, h, sid, make_pdf(tmp_path / "book.pdf"))
     quote = body_line(2, 3) + " " + body_line(2, 4)
-    client.llm.responder = _answer_with(lambda b: quote if body_line(2, 3) in b and body_line(2, 4) in b else None)
+    client.llm.responder = _answer_with(
+        lambda b: quote if body_line(2, 3) in b and body_line(2, 4) in b else None
+    )
     _, ev, _ = chat(client, h, sid, "topic2x3 topic2x4")
     assert ev[0]["location"] == "page 2, lines 3–4"
 
@@ -79,7 +87,9 @@ def test_text_file_uses_real_line_numbers(client, tmp_path):
     p = tmp_path / "notes.txt"
     p.write_text("intro\n\nThe launch date is 12 March 2027.\nmore text\n")
     upload(client, h, sid, p)
-    client.llm.responder = _answer_with(lambda b: "launch date is 12 March 2027" if "launch" in b else None)
+    client.llm.responder = _answer_with(
+        lambda b: "launch date is 12 March 2027" if "launch" in b else None
+    )
     _, ev, _ = chat(client, h, sid, "launch date")
     assert ev[0]["location"] == "line 3"
 

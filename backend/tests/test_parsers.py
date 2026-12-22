@@ -4,7 +4,14 @@ from app.ingestion.cleaner import clean
 from app.ingestion.ocr import tesseract_available
 from app.ingestion.parsers import UnsupportedDocument, parse
 from app.ingestion.types import Layout
-from tests.fixtures_gen import LINES_PER_PAGE, body_line, make_docx, make_epub, make_pdf, make_scanned_pdf
+from tests.fixtures_gen import (
+    LINES_PER_PAGE,
+    body_line,
+    make_docx,
+    make_epub,
+    make_pdf,
+    make_scanned_pdf,
+)
 
 
 def test_pdf_lines_have_page_line_and_bbox(tmp_path):
@@ -23,7 +30,7 @@ def test_pdf_lines_have_page_line_and_bbox(tmp_path):
 
 def test_pdf_heading_detected(tmp_path):
     doc = clean(parse(make_pdf(tmp_path / "b.pdf")))
-    first = [ln for ln in doc.lines if ln.page == 1][0]
+    first = next(ln for ln in doc.lines if ln.page == 1)
     assert first.text == "Chapter One" and first.is_heading
 
 

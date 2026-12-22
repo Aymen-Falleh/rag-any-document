@@ -32,8 +32,13 @@ class MessageOut(BaseModel):
 def list_messages(sess: OwnedSession, db: DB):
     rows = db.exec(select(Message).where(Message.session_id == sess.id).order_by(Message.id)).all()
     return [
-        MessageOut(id=m.id, role=m.role, content=m.content,
-                   citations=json.loads(m.citations_json), created_at=m.created_at)
+        MessageOut(
+            id=m.id,
+            role=m.role,
+            content=m.content,
+            citations=json.loads(m.citations_json),
+            created_at=m.created_at,
+        )
         for m in rows
     ]
 
@@ -47,6 +52,7 @@ async def chat(body: ChatIn, sess: OwnedSession, db: DB):
             yield f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(
-        stream(), media_type="text/event-stream",
+        stream(),
+        media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

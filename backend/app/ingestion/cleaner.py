@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 
 from app.ingestion.types import Layout, Line, ParsedDoc
 
-_PAGE_NUM = re.compile(r"^(page\s*)?[-–]?\s*\d{1,4}\s*[-–]?(\s*(/|of)\s*\d+)?$", re.I)
+_PAGE_NUM = re.compile(r"^(page\s*)?[-–]?\s*\d{1,4}\s*[-–]?(\s*(/|of)\s*\d+)?$", re.IGNORECASE)
 MARGIN = 0.10  # top/bottom fraction of the page height
 MAX_LEN = 80
 EDGE = 2  # fallback when no geometry: first/last N lines

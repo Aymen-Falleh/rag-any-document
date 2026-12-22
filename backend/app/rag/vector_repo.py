@@ -61,7 +61,9 @@ class VectorRepository:
             return
         self.client.create_collection(
             self.collection,
-            vectors_config={DENSE: models.VectorParams(size=self.embedder.dim, distance=models.Distance.COSINE)},
+            vectors_config={
+                DENSE: models.VectorParams(size=self.embedder.dim, distance=models.Distance.COSINE)
+            },
             sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
         )
         for field in ("user_id", "session_id"):
@@ -70,7 +72,9 @@ class VectorRepository:
                 field,
                 models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD, is_tenant=True),
             )
-        self.client.create_payload_index(self.collection, "document_id", models.PayloadSchemaType.KEYWORD)
+        self.client.create_payload_index(
+            self.collection, "document_id", models.PayloadSchemaType.KEYWORD
+        )
 
     def upsert(self, points: list[ChunkPoint], batch: int = 64) -> None:
         for i in range(0, len(points), batch):
@@ -98,8 +102,14 @@ class VectorRepository:
             )
 
     def search(
-        self, *, user_id: str, session_id: str, query: str, limit: int = 30,
-        prefetch: int = 30, doc_ids: list[str] | None = None,
+        self,
+        *,
+        user_id: str,
+        session_id: str,
+        query: str,
+        limit: int = 30,
+        prefetch: int = 30,
+        doc_ids: list[str] | None = None,
     ) -> list[Hit]:
         flt = _tenant_filter(user_id, session_id, doc_ids)
         dense, sparse = self.embedder.embed_query(query)
@@ -109,7 +119,9 @@ class VectorRepository:
                 models.Prefetch(query=dense, using=DENSE, filter=flt, limit=prefetch),
                 models.Prefetch(
                     query=models.SparseVector(indices=sparse.indices, values=sparse.values),
-                    using=SPARSE, filter=flt, limit=prefetch,
+                    using=SPARSE,
+                    filter=flt,
+                    limit=prefetch,
                 ),
             ],
             query=models.FusionQuery(fusion=models.Fusion.RRF),
@@ -127,10 +139,15 @@ class VectorRepository:
         return hits
 
     def delete_session(self, *, user_id: str, session_id: str) -> None:
-        self.client.delete(self.collection, points_selector=models.FilterSelector(filter=_tenant_filter(user_id, session_id)))
+        self.client.delete(
+            self.collection,
+            points_selector=models.FilterSelector(filter=_tenant_filter(user_id, session_id)),
+        )
 
     def delete_document(self, *, user_id: str, session_id: str, document_id: str) -> None:
         self.client.delete(
             self.collection,
-            points_selector=models.FilterSelector(filter=_tenant_filter(user_id, session_id, [document_id])),
+            points_selector=models.FilterSelector(
+                filter=_tenant_filter(user_id, session_id, [document_id])
+            ),
         )
