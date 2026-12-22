@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     llm_provider: str = "auto"  # auto | gemini | groq | fake
 
     # Auth
-    jwt_secret: str = "dev-secret-change-me"
+    jwt_secret: str = "dev-only-insecure-secret-change-me-in-env"
     jwt_expire_minutes: int = 60 * 24 * 7
     cookie_secure: bool = False
 

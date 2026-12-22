@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import SQLModel, create_engine
 from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, create_engine
 
 from app import db
 from app.main import create_app
@@ -13,8 +13,8 @@ def client(tmp_path, monkeypatch):
     from app.config import get_settings
 
     get_settings.cache_clear()
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    engine = db.enable_sqlite_fks(
+        create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     )
     db.set_engine(engine)
     from app import models  # noqa: F401
@@ -24,3 +24,19 @@ def client(tmp_path, monkeypatch):
         yield c
     db.set_engine(None)
     get_settings.cache_clear()
+
+
+def register(client, username: str, password: str = "password123"):
+    """Register a user and return auth headers for them."""
+    r = client.post("/auth/register", json={"username": username, "password": password})
+    assert r.status_code == 201, r.text
+    return {"Authorization": f"Bearer {client.cookies.get('access_token')}"}
+
+
+@pytest.fixture()
+def two_users(client):
+    a = register(client, "alice")
+    client.cookies.clear()
+    b = register(client, "bob")
+    client.cookies.clear()
+    return a, b
