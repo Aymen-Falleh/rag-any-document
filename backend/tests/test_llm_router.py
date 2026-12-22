@@ -24,3 +24,19 @@ def test_fallback_to_next_provider():
 def test_all_down_raises():
     with pytest.raises(LLMUnavailable):
         asyncio.run(LLMRouter([Down(), Down()]).complete("s", []))
+
+
+def test_circuit_breaker_skips_recently_failed_provider():
+    class Flaky:
+        name = "flaky"
+        calls = 0
+
+        async def complete(self, *a, **k):
+            Flaky.calls += 1
+            raise LLMUnavailable("503")
+
+    fake = FakeLLM(lambda s, m, j: "ok")
+    router = LLMRouter([Flaky(), fake], cooldown=60)
+    for _ in range(3):
+        assert asyncio.run(router.complete("s", [])).provider == "fake"
+    assert Flaky.calls == 1  # skipped while cooling down

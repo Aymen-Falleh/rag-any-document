@@ -26,7 +26,7 @@ def _default_vector() -> VectorRepository:
     repo = VectorRepository(
         QdrantClient(url=s.qdrant_url, timeout=60),
         s.qdrant_collection,
-        FastEmbedder(s.dense_model, s.sparse_model, str(s.models_dir)),
+        FastEmbedder(s.dense_model, s.sparse_model, str(s.models_dir), s.dense_model_file),
     )
     repo.ensure_collection()
     return repo

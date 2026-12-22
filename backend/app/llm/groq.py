@@ -6,7 +6,7 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 class GroqLLM:
-    def __init__(self, api_key: str, model: str, timeout: float = 90):
+    def __init__(self, api_key: str, model: str, timeout: float = 30):
         self.api_key, self.model, self.timeout = api_key, model, timeout
         self.name = f"groq:{model}"
 
@@ -25,7 +25,7 @@ class GroqLLM:
                     URL, json=body, headers={"Authorization": f"Bearer {self.api_key}"}
                 )
         except httpx.HTTPError as exc:
-            raise LLMUnavailable(f"{self.name}: {exc}") from exc
+            raise LLMUnavailable(f"{self.name}: {type(exc).__name__} {exc}") from exc
         if r.status_code == 429 or r.status_code >= 500:
             raise LLMUnavailable(f"{self.name}: HTTP {r.status_code}")
         if r.status_code != 200:

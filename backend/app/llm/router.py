@@ -1,6 +1,7 @@
 """Try providers in order; fall back on rate limits / outages (free tiers hit 429 often)."""
 
 import logging
+import time
 from functools import lru_cache
 
 from app.config import get_settings
@@ -12,21 +13,34 @@ log = logging.getLogger(__name__)
 
 
 class LLMRouter:
-    def __init__(self, providers: list[LLM]):
+    """Circuit breaker: a provider that just failed is skipped for `cooldown` seconds,
+    so one overloaded model doesn't add a timeout to every request."""
+
+    def __init__(self, providers: list[LLM], cooldown: float = 60.0):
         if not providers:
             raise RuntimeError("No LLM provider configured: set GEMINI_API_KEY or GROQ_API_KEY")
         self.providers = providers
+        self.cooldown = cooldown
+        self._down_until: dict[str, float] = {}
+
+    def _ordered(self) -> list[LLM]:
+        now = time.monotonic()
+        healthy = [p for p in self.providers if self._down_until.get(p.name, 0) <= now]
+        cooling = [p for p in self.providers if p not in healthy]
+        return healthy + cooling  # still try cooling ones last rather than fail
 
     async def complete(
         self, system: str, messages: list[ChatMessage], json_mode=False, temperature=0.1
     ) -> LLMResult:
         errors = []
-        for p in self.providers:
+        for p in self._ordered():
             try:
                 text = await p.complete(system, messages, json_mode, temperature)
+                self._down_until.pop(p.name, None)
                 return LLMResult(text, p.name)
             except LLMUnavailable as exc:
                 log.warning("LLM fallback: %s", exc)
+                self._down_until[p.name] = time.monotonic() + self.cooldown
                 errors.append(str(exc))
         raise LLMUnavailable("All LLM providers unavailable: " + "; ".join(errors))
 

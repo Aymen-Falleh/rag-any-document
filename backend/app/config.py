@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     # Models
     dense_model: str = "intfloat/multilingual-e5-small"
+    # int8-quantized ONNX (118 MB, ~3-4x faster on CPU); "onnx/model.onnx" for full fp32 (470 MB)
+    dense_model_file: str = "onnx/model_qint8_avx512_vnni.onnx"
     sparse_model: str = "Qdrant/bm25"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     rerank_enabled: bool = True

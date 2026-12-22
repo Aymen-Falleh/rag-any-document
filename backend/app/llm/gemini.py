@@ -6,7 +6,7 @@ BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 class GeminiLLM:
-    def __init__(self, api_key: str, model: str, timeout: float = 90):
+    def __init__(self, api_key: str, model: str, timeout: float = 30):
         self.api_key, self.model, self.timeout = api_key, model, timeout
         self.name = f"gemini:{model}"
 
@@ -32,7 +32,7 @@ class GeminiLLM:
                     headers={"x-goog-api-key": self.api_key},
                 )
         except httpx.HTTPError as exc:
-            raise LLMUnavailable(f"{self.name}: {exc}") from exc
+            raise LLMUnavailable(f"{self.name}: {type(exc).__name__} {exc}") from exc
         if r.status_code in (404, 429) or r.status_code >= 500:
             raise LLMUnavailable(f"{self.name}: HTTP {r.status_code}")
         if r.status_code != 200:

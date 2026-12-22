@@ -37,11 +37,17 @@ def process_document(document_id: str) -> None:
         db.add(doc)
         db.commit()
         try:
-            parsed = clean(parse(stored_path(doc), s.ocr_languages))
+            path = stored_path(doc)
+            parsed = clean(parse(path, s.ocr_languages))
             pieces = chunk(parsed, s.chunk_tokens, s.chunk_overlap)
             if not pieces:
                 raise UnsupportedDocument("No readable text in document")
-            title = parsed.title or Path(doc.filename).stem
+            # parsers fall back to the file stem, which is our internal id: use the upload name
+            title = (
+                parsed.title
+                if parsed.title and parsed.title != path.stem
+                else Path(doc.filename).stem
+            )
             rows = [
                 Chunk(
                     document_id=doc.id,

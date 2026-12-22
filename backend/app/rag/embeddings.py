@@ -21,8 +21,15 @@ class Embedder(Protocol):
 class FastEmbedder:
     """e5 models expect "passage: " / "query: " prefixes; BM25 gets the raw text."""
 
-    def __init__(self, dense_model: str, sparse_model: str, cache_dir: str | None = None):
+    def __init__(
+        self,
+        dense_model: str,
+        sparse_model: str,
+        cache_dir: str | None = None,
+        dense_model_file: str = "onnx/model.onnx",
+    ):
         self.dense_model_name = dense_model
+        self.dense_model_file = dense_model_file
         self.sparse_model_name = sparse_model
         self.cache_dir = cache_dir
 
@@ -30,19 +37,21 @@ class FastEmbedder:
     def _dense(self):
         from fastembed import TextEmbedding
 
+        # registered as a custom model so we control which ONNX file (fp32 / int8) is used
+        name = f"{self.dense_model_name}::{self.dense_model_file}"
         supported = {m["model"] for m in TextEmbedding.list_supported_models()}
-        if self.dense_model_name not in supported:
+        if name not in supported:
             from fastembed.common.model_description import ModelSource, PoolingType
 
             TextEmbedding.add_custom_model(
-                model=self.dense_model_name,
+                model=name,
                 pooling=PoolingType.MEAN,
                 normalization=True,
                 sources=ModelSource(hf=self.dense_model_name),
                 dim=384,
-                model_file="onnx/model.onnx",
+                model_file=self.dense_model_file,
             )
-        return TextEmbedding(self.dense_model_name, cache_dir=self.cache_dir)
+        return TextEmbedding(name, cache_dir=self.cache_dir)
 
     @cached_property
     def _sparse(self):

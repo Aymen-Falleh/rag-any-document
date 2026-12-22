@@ -54,3 +54,16 @@ def test_delete_document_removes_vectors(client, tmp_path):
     assert client.repo.search(user_id=uid, session_id=sid, query="walrus")
     assert client.delete(f"/sessions/{sid}/documents/{did}", headers=h).status_code == 204
     assert client.repo.search(user_id=uid, session_id=sid, query="walrus") == []
+
+
+def test_summary_title_uses_upload_name_not_internal_id(client, tmp_path):
+    h = register(client, "dana")
+    sid = client.post("/sessions", json={}, headers=h).json()["id"]
+    p = tmp_path / "my notes.txt"
+    p.write_text("some content here")
+    with open(p, "rb") as f:
+        did = client.post(
+            f"/sessions/{sid}/documents", files={"file": ("my notes.txt", f)}, headers=h
+        ).json()["id"]
+    doc = client.get(f"/sessions/{sid}/documents/{did}", headers=h).json()
+    assert doc["summary"].startswith("my notes") and did not in doc["summary"]

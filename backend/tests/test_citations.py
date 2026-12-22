@@ -45,6 +45,7 @@ def test_pdf_answer_cites_exact_page_and_line(client, tmp_path):
     assert (e["page_start"], e["line_start"], e["page_end"], e["line_end"]) == (3, 5, 3, 5)
     assert e["location"] == "page 3, line 5"
     assert e["quote"] == target and e["filename"] == "book.pdf"
+    assert "\n" not in e["quote"]
     assert e["boxes"] and e["boxes"][0][0] == 3
 
 
