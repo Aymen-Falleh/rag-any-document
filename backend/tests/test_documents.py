@@ -67,3 +67,14 @@ def test_summary_title_uses_upload_name_not_internal_id(client, tmp_path):
         ).json()["id"]
     doc = client.get(f"/sessions/{sid}/documents/{did}", headers=h).json()
     assert doc["summary"].startswith("my notes") and did not in doc["summary"]
+
+
+def test_first_upload_names_untitled_session(client):
+    h = register(client, "erin")
+    sid = client.post("/sessions", json={}, headers=h).json()["id"]
+    client.post(
+        f"/sessions/{sid}/documents",
+        files={"file": ("Moby Dick.txt", b"Call me Ishmael.")},
+        headers=h,
+    )
+    assert client.get(f"/sessions/{sid}", headers=h).json()["title"] == "Moby Dick"

@@ -85,8 +85,11 @@ def process_document(document_id: str) -> None:
                     for r in rows
                 ]
             )
-            doc.summary = _summarize(title, rows)
+            # searchable now: don't make the user wait on the (optional) LLM summary
             doc.status = DocStatus.ready
+            db.add(doc)
+            db.commit()
+            doc.summary = _summarize(title, rows)
         except UnsupportedDocument as exc:
             doc.status, doc.error = DocStatus.failed, str(exc)
         except Exception as exc:  # keep the worker alive, surface the error to the UI

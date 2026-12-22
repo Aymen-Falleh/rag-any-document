@@ -55,6 +55,9 @@ async def upload(file: UploadFile, sess: OwnedSession, db: DB, tasks: Background
         dest.unlink(missing_ok=True)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
     db.add(doc)
+    if sess.title == "New session":  # name the session after its first document
+        sess.title = Path(name).stem[:120]
+        db.add(sess)
     db.commit()
     db.refresh(doc)
     tasks.add_task(process_document, doc.id)

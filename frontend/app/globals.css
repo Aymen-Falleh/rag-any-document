@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f7f6f3;
+  --panel: #ffffff;
+  --ink: #1d1c1a;
+  --muted: #6b6862;
+  --line: #e6e3dd;
+  --accent: #2f5d50;
+  --accent-soft: #e3eeea;
+  --mark: rgba(255, 196, 0, 0.38);
+  --danger: #a33a2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --panel: #1c1c1a;
+    --ink: #ecebe7;
+    --muted: #9c9890;
+    --line: #2d2c29;
+    --accent: #7fc0ad;
+    --accent-soft: #1f2f2a;
+    --mark: rgba(255, 196, 0, 0.3);
+    --danger: #e58b7d;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); }
+.quote { font-family: var(--font-serif); }
+.pdf-mark { background: var(--mark); mix-blend-mode: multiply; border-radius: 2px; }
+@media (prefers-color-scheme: dark) { .pdf-mark { mix-blend-mode: normal; } }
