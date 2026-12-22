@@ -1,0 +1,19 @@
+# secrets
+.env
+*.env
+!.env.example
+# data
+data/
+backend/data/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+.next/
+frontend/out/
+# misc
+.DS_Store
