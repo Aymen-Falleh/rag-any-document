@@ -21,7 +21,7 @@ flowchart LR
 
     subgraph FE["Next.js frontend :3000"]
         ui["Chat UI<br/>sessions · uploads · proof cards · PDF viewer"]
-        proxy["/api/* rewrite<br/>(same-origin, httpOnly cookie)"]
+        proxy["/api/* rewrite<br/>(same-origin, httpOnly cookie,<br/>55 MB bodies, 180 s idle)"]
     end
 
     subgraph BE["FastAPI backend :8000"]

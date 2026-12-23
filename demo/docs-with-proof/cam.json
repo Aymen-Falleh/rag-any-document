@@ -1,0 +1,11 @@
+[
+  { "on": "cats-answer", "x": 620, "y": 520, "z": 1.5 },
+  { "on": "cats-proof", "after": 0.75, "x": 1884, "y": 660, "z": 1.7, "dur": 1.4 },
+  { "on": "bees-type", "x": 1280, "y": 720, "z": 1 },
+  { "on": "bees-answer", "x": 620, "y": 520, "z": 1.5 },
+  { "on": "french-type", "x": 1280, "y": 720, "z": 1 },
+  { "on": "french-answer", "x": 620, "y": 520, "z": 1.5 },
+  { "on": "french-proof", "after": 0.75, "x": 1884, "y": 760, "z": 1.7, "dur": 1.4 },
+  { "on": "dna-type", "x": 1280, "y": 720, "z": 1 },
+  { "on": "dna-answer", "x": 620, "y": 480, "z": 1.5 }
+]

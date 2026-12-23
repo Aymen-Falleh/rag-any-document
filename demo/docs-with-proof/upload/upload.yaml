@@ -1,0 +1,60 @@
+app:
+  url: "http://localhost:3000/"
+  viewport:
+    width: 2560
+    height: 1440
+  scale: 1
+  zoom: 1.8
+  colorScheme: "light"
+  setup:
+    - type: "wait"
+      duration: 3500
+tts:
+  provider: "openai"
+  voice: "alloy"
+  speed: 1
+recording:
+  outputDir: "."
+  fps: 30
+segments:
+  - id: "empty"
+    intent: "the empty desk"
+    actions:
+      - type: "wait"
+        duration: 2600
+    timing: "after"
+    audioDuration: 0
+  - id: "choose"
+    intent: "choose the book"
+    actions:
+      - type: "click"
+        target:
+          role: "button"
+          name: "Choose a document"
+        done:
+          visible: "[role=status]"
+          timeout: 30000
+    timing: "after"
+    audioDuration: 0
+  - id: "reading"
+    intent: "the whole book is read and indexed (sped up in the edit, and labelled)"
+    actions:
+      - type: "press"
+        key: "Shift"
+        done:
+          visible: "textarea:not([disabled])"
+          timeout: 900000
+      - type: "press"
+        key: "Shift"
+        done:
+          visible: "canvas"
+          timeout: 60000
+    timing: "after"
+    audioDuration: 0
+  - id: "ready"
+    intent: "the first page is on the desk"
+    actions:
+      - type: "wait"
+        duration: 3500
+    timing: "after"
+    audioDuration: 0

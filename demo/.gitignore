@@ -1,0 +1,12 @@
+# recordings, frames and the book itself stay local; the finished video is kept
+*
+!*/
+!.gitignore
+!README.md
+!*.mjs
+!cam.json
+!*.html
+!*.yaml
+!docs-with-proof.mp4
+!poster.jpg
+!proof.gif

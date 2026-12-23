@@ -1,0 +1,105 @@
+app:
+  url: "http://localhost:3000/"
+  viewport:
+    width: 2560
+    height: 1440
+  scale: 1
+  zoom: 1.8
+  colorScheme: "light"
+  setup:
+    - type: "wait"
+      duration: 6000
+tts:
+  provider: "openai"
+  voice: "alloy"
+  speed: 1
+recording:
+  outputDir: "."
+  fps: 30
+segments:
+  - id: "french-start"
+    intent: "the book is ready"
+    actions:
+      - type: "wait"
+        duration: 1200
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 1202
+  - id: "french-type"
+    intent: "type the question"
+    actions:
+      - type: "type"
+        target:
+          label: "Your question"
+        text: "Combien d’éléphants naîtraient d’un seul couple en cinq siècles ?"
+        delay: 45
+      - type: "wait"
+        duration: 350
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 5898
+  - id: "french-think"
+    intent: "real model latency (shortened in the edit, and labelled)"
+    actions:
+      - type: "press"
+        key: "Enter"
+        done:
+          visible: "[data-answer]:last-child[aria-busy=false] [data-cite] >> nth=0"
+          timeout: 120000
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 12405
+  - id: "french-answer"
+    intent: "the answer and its proof"
+    actions:
+      - type: "wait"
+        duration: 3600
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 3601
+  - id: "french-proof"
+    intent: "open the cited lines on the page"
+    actions:
+      - type: "click"
+        target:
+          selector: "[data-answer]:last-child [data-cite][title^='page 78'] >> nth=0"
+        done:
+          visible: ".ink >> nth=0"
+          timeout: 30000
+      - type: "wait"
+        duration: 7000
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 9323
+  - id: "dna-type"
+    intent: "type the question"
+    actions:
+      - type: "type"
+        target:
+          label: "Your question"
+        text: "What did Darwin say about DNA?"
+        delay: 45
+      - type: "wait"
+        duration: 350
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 3043
+  - id: "dna-think"
+    intent: "real model latency (shortened in the edit, and labelled)"
+    actions:
+      - type: "press"
+        key: "Enter"
+        done:
+          visible: "[data-answer]:last-child[aria-busy=false] [data-refused] >> nth=0"
+          timeout: 120000
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 17978
+  - id: "dna-answer"
+    intent: "the answer and its proof"
+    actions:
+      - type: "wait"
+        duration: 3800
+    timing: "after"
+    audioDuration: 0
+    videoDuration: 3804

@@ -2,6 +2,10 @@
 
 Upload a book, an article or a report (**PDF, scanned PDF, DOCX, EPUB, TXT, MD**) and ask questions about it. Every answer cites its source: **document, page, line range and the exact quote**, and clicking a citation highlights those lines in the PDF.
 
+![Clicking a citation highlights the exact lines in the 1859 edition of On the Origin of Species](demo/docs-with-proof/proof.gif)
+
+**[Watch the 76-second demo](demo/docs-with-proof/docs-with-proof.mp4)**: real app, real answers, waiting time shortened and labelled. [How it was made](demo/README.md).
+
 > **Q:** Who saved the fleet during the storm?
 > **A:** The harbor master, Elena Ruiz, saved most of the fleet by ordering every vessel to leave the bay [1].
 > **[1] velmora.pdf, page 2, lines 2–4:** “The harbor master, Elena Ruiz, ordered every vessel to leave the bay and ride out the storm in open water, a decision that saved most of the fleet.”
@@ -79,7 +83,7 @@ The first ingestion downloads the local models (~220 MB) into `data/models`.
 cd backend && uv run pytest
 ```
 
-There are 60 tests (one is skipped when Tesseract is installed). They run without Docker or API keys (they use in-memory Qdrant, a deterministic embedder and a fake LLM that records prompts). They cover:
+There are 61 tests (one is skipped when Tesseract is installed). They run without Docker or API keys (they use in-memory Qdrant, a deterministic embedder and a fake LLM that records prompts). They cover:
 
 - **Isolation**: cross-user 404s on every route; exact-match queries never return another session's chunks; history never leaks between sessions; the document filter can't reach other sessions; deletes purge vectors, rows and files.
 - **Citations**: exact page/line for single- and multi-line quotes; fuzzy quotes resolve to the source text; fabricated quotes are rejected; real line numbers for TXT.
@@ -98,4 +102,5 @@ backend/app/
   llm/         gemini, groq, router (fallback + circuit breaker), fake
 frontend/      Next.js app: sessions, uploads, chat, proof cards, PDF viewer
 docs/          architecture diagrams (Mermaid)
+demo/          demo video, its recording playbooks and the compositor
 ```

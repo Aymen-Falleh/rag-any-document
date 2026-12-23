@@ -1,0 +1,101 @@
+app:
+  url: "http://localhost:3000/"
+  viewport:
+    width: 2560
+    height: 1440
+  scale: 1
+  zoom: 1.8
+  colorScheme: "light"
+  setup:
+    - type: "wait"
+      duration: 6000
+tts:
+  provider: "openai"
+  voice: "alloy"
+  speed: 1
+recording:
+  outputDir: "."
+  fps: 30
+segments:
+  - id: "start"
+    intent: "the book is ready"
+    actions:
+      - type: "wait"
+        duration: 1200
+    timing: "after"
+  - id: "cats-type"
+    intent: "type the question"
+    actions:
+      - type: "type"
+        target:
+          label: "Your question"
+        text: "How do cats affect red clover?"
+        delay: 45
+      - type: "wait"
+        duration: 350
+    timing: "after"
+  - id: "cats-think"
+    intent: "real model latency (shortened in the edit, and labelled)"
+    actions:
+      - type: "press"
+        key: "Enter"
+        done:
+          visible: "[data-answer]:last-child[aria-busy=false] [data-cite] >> nth=0"
+          timeout: 120000
+    timing: "after"
+  - id: "cats-answer"
+    intent: "the answer and its proof"
+    actions:
+      - type: "wait"
+        duration: 3600
+    timing: "after"
+  - id: "cats-proof"
+    intent: "open the cited lines on the page"
+    actions:
+      - type: "click"
+        target:
+          selector: "[data-answer]:last-child [data-cite][title^='page 88'] >> nth=0"
+        done:
+          visible: ".ink >> nth=0"
+          timeout: 30000
+      - type: "wait"
+        duration: 6500
+    timing: "after"
+  - id: "bees-type"
+    intent: "type the question"
+    actions:
+      - type: "type"
+        target:
+          label: "Your question"
+        text: "And if the bees disappeared?"
+        delay: 45
+      - type: "wait"
+        duration: 350
+    timing: "after"
+  - id: "bees-think"
+    intent: "real model latency (shortened in the edit, and labelled)"
+    actions:
+      - type: "press"
+        key: "Enter"
+        done:
+          visible: "[data-answer]:last-child[aria-busy=false] [data-cite] >> nth=0"
+          timeout: 120000
+    timing: "after"
+  - id: "bees-answer"
+    intent: "the answer and its proof"
+    actions:
+      - type: "wait"
+        duration: 3600
+    timing: "after"
+  - id: "bees-proof"
+    intent: "open the cited lines on the page"
+    actions:
+      - type: "click"
+        target:
+          selector: "[data-answer]:last-child [data-cite] >> nth=0"
+        done:
+          visible: ".ink >> nth=0"
+          timeout: 30000
+      - type: "wait"
+        duration: 7000
+    timing: "after"

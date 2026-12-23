@@ -67,7 +67,14 @@ There are 34 questions, 6–7 per book:
 | 15 | All | Big books showed "Reading…" for minutes | Live progress: "Reading scanned pages (OCR) n/total", "Indexing passages n/total" |
 | 16 | Astro | Two minutes spent OCR'ing the cover | Covered by #1 (timeout + junk filter) |
 
-Every fix has a regression test (`tests/test_real_book_fixes.py` and others): **60 backend tests**.
+Every fix has a regression test (`tests/test_real_book_fixes.py` and others): **61 backend tests**.
+
+Recording the demo through the web page (the evaluation above calls the API directly) found two more, both in the Next.js proxy settings in `frontend/next.config.ts`. They were checked in the browser and have no automated test:
+
+- **Uploads over 10 MB failed**, because the proxy cut the request body at 10 MB. The limit is now 55 MB, above the API's 50 MB.
+- **Slow answers were dropped**, because the proxy closed a stream after 30 s of silence. It now waits 180 s.
+
+The last check before release found one more: models sometimes group citations as `[2, 3]`, which could not be clicked, and unverified numbers in a group were not removed. Groups are now split and each number is checked (`tests/test_citations.py`).
 
 ## Known limitations
 
@@ -76,4 +83,5 @@ Every fix has a regression test (`tests/test_real_book_fixes.py` and others): **
 - **Reranker is English-only.** French questions still work (multilingual embeddings plus rank fusion), but a multilingual cross-encoder would rerank them better.
 - **Printed page numbers** appear only when the book prints them. Ebook-to-PDF conversions (*Astrophysics*, *Atomic Habits*, *The Silent Patient*) have none, so the PDF page is the only reference.
 - **OCR word errors** remain in some places, e.g. Blink's "go percent" for "90 percent". Citations still point to the right page and lines, and the highlighted scan shows the real text.
+- **Some cross-language questions miss.** While recording the demo, « Selon Darwin, qu'est-ce qui ferait s'effondrer sa théorie ? » was answered "not found" on both tries, although *On the Origin of Species* has the passage (PDF page 207: "my theory would absolutely break down"). In the run that was traced, the search query was still the original French question, so the planner had probably not reworded it.
 - **Whole-book summary questions** ("summarize chapter 4") are answered from the 8 best passages, not the whole chapter.

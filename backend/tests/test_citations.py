@@ -192,3 +192,12 @@ def test_empty_quote_gets_one_repair_attempt(client, tmp_path):
     client.llm.responder = responder
     _, ev, _ = chat(client, h, sid, "topic3x2")
     assert calls["answer"] == 2 and ev and ev[0]["location"] == "page 3, line 2"
+
+
+def test_grouped_markers_are_split_and_unverified_numbers_removed():
+    from app.rag.citations import strip_unverified_markers
+
+    assert strip_unverified_markers("Mice [2, 3]. Bees [1;2].", {1, 2, 3}) == (
+        "Mice [2][3]. Bees [1][2]."
+    )
+    assert strip_unverified_markers("Mice [2, 7] and cats [9].", {2}) == "Mice [2] and cats ."

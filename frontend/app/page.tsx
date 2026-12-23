@@ -16,5 +16,5 @@ export default function Home() {
       })
       .catch(() => router.replace("/login"));
   }, [router]);
-  return <div className="grid h-full place-items-center text-muted">Loading…</div>;
+  return <div className="grid h-full place-items-center text-muted"><span className="reading">Opening your sessions…</span></div>;
 }

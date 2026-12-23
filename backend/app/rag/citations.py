@@ -213,9 +213,14 @@ def verify(
     )
 
 
-_MARK = re.compile(r"\[(\d+)\]")
+_MARK = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
 
 
 def strip_unverified_markers(answer: str, verified: set[int]) -> str:
-    """Remove [n] markers whose evidence failed verification."""
-    return _MARK.sub(lambda m: m.group(0) if int(m.group(1)) in verified else "", answer)
+    """Remove markers whose evidence failed verification. Models also write groups such as
+    "[2, 3]"; those become "[2][3]" so each number is checked and can be opened on its own."""
+
+    def keep(m: re.Match) -> str:
+        return "".join(f"[{n}]" for n in re.findall(r"\d+", m.group(1)) if int(n) in verified)
+
+    return _MARK.sub(keep, answer)

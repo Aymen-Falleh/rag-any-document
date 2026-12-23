@@ -1,45 +1,121 @@
 @import "tailwindcss";
 
+/* The reading room: a light conversation column beside a deep green desk where the
+   source page lies. Highlighter yellow (--hl) is reserved for proof, nothing else. */
 :root {
-  --bg: #f7f6f3;
+  --paper: #fafcfb;
   --panel: #ffffff;
-  --ink: #1d1c1a;
-  --muted: #6b6862;
-  --line: #e6e3dd;
-  --accent: #2f5d50;
-  --accent-soft: #e3eeea;
-  --mark: rgba(255, 196, 0, 0.38);
-  --danger: #a33a2b;
+  --ink: #14201b;
+  --muted: #55645d;
+  --line: #dbe3df;
+  --accent: #17594a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0eee8;
+  --desk: #1d4b3f;
+  --desk-deep: #163b32;
+  --desk-ink: #eff6f3;
+  --desk-muted: #b0c9c0;
+  --desk-line: rgb(255 255 255 / 0.16);
+  --hl: #ffdd33;
+  --hl-soft: rgb(255 221 51 / 0.55);
+  --danger: #a3301e;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141413;
-    --panel: #1c1c1a;
-    --ink: #ecebe7;
-    --muted: #9c9890;
-    --line: #2d2c29;
-    --accent: #7fc0ad;
-    --accent-soft: #1f2f2a;
-    --mark: rgba(255, 196, 0, 0.3);
-    --danger: #e58b7d;
+    --paper: #111815;
+    --panel: #19221e;
+    --ink: #e8efec;
+    --muted: #9dada6;
+    --line: #2a3731;
+    --accent: #83d2b8;
+    --accent-ink: #0d1f19;
+    --accent-soft: #1d342b;
+    --desk: #12332a;
+    --desk-deep: #0c241e;
+    --hl-soft: rgb(255 221 51 / 0.26);
+    --danger: #f09a88;
+    color-scheme: dark;
   }
 }
 
 @theme inline {
-  --color-bg: var(--bg);
+  --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-desk: var(--desk);
+  --color-desk-deep: var(--desk-deep);
+  --color-desk-ink: var(--desk-ink);
+  --color-desk-muted: var(--desk-muted);
+  --color-desk-line: var(--desk-line);
+  --color-hl: var(--hl);
   --color-danger: var(--danger);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
 }
 
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--ink); }
-.quote { font-family: var(--font-serif); }
-.pdf-mark { background: var(--mark); mix-blend-mode: multiply; border-radius: 2px; }
-@media (prefers-color-scheme: dark) { .pdf-mark { mix-blend-mode: normal; } }
+body { background: var(--paper); color: var(--ink); accent-color: var(--accent); }
+::selection { background: var(--hl); color: #14201b; }
+textarea, input { caret-color: var(--accent); }
+button:not(:disabled), [role="button"] { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.desk :focus-visible { outline-color: var(--hl); }
+.composer textarea:focus-visible { outline: none; } /* the composer border shows focus */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+.desk * { scrollbar-color: var(--desk-line) transparent; }
+
+/* ── The ink ─────────────────────────────────────────── */
+.ink {
+  position: absolute;
+  pointer-events: none;
+  background: var(--hl);
+  mix-blend-mode: multiply;
+  border-radius: 3px 7px 4px 8px / 6px 3px 8px 4px;
+  transform-origin: left center;
+  animation: ink var(--d, 420ms) cubic-bezier(0.45, 0.05, 0.25, 1) var(--delay, 0ms) both;
+}
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* the same ink under running text */
+.ink-text {
+  background: linear-gradient(var(--hl-soft), var(--hl-soft)) 0 60% / 100% 78% no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: ink-text 900ms cubic-bezier(0.45, 0.05, 0.25, 1) var(--delay, 0ms) both;
+}
+@keyframes ink-text { from { background-size: 0% 78%; } to { background-size: 100% 78%; } }
+
+/* specimen page on the login screen and the empty desk */
+.specimen-line { position: relative; display: block; width: fit-content; white-space: nowrap; }
+.specimen-line .ink { inset: 6% -0.25em 4%; }
+
+/* ── Paper and answers ───────────────────────────────── */
+.sheet { background: #fff; box-shadow: 0 2px 4px rgb(6 24 18 / 0.28), 0 18px 44px -10px rgb(6 24 18 / 0.5); }
+.sheet-in { animation: sheet 480ms var(--ease) both; }
+@keyframes sheet { from { opacity: 0.35; transform: translateY(18px) rotate(0.35deg); } to { opacity: 1; transform: none; } }
+.word { animation: word 420ms var(--ease) both; }
+@keyframes word { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: none; } }
+.settle { animation: settle 420ms var(--ease) var(--delay, 0ms) both; }
+@keyframes settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tick path { stroke-dasharray: 24; animation: tick 380ms var(--ease) var(--delay, 0ms) both; }
+@keyframes tick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.reading { animation: reading 1.3s ease-in-out infinite alternate; }
+@keyframes reading { from { opacity: 0.35; } to { opacity: 1; } }
+
+dialog { margin: auto; }
+dialog[open] { animation: settle 220ms var(--ease) both; }
+dialog::backdrop { background: rgb(8 26 20 / 0.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ink, .ink-text, .sheet-in, .word, .settle { animation: calm 200ms linear both; }
+  .tick path { animation: none; }
+  .reading { animation: none; }
+  @keyframes calm { from { opacity: 0; } to { opacity: 1; } }
+}
