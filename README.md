@@ -4,7 +4,7 @@ Upload a book, an article or a report (**PDF, scanned PDF, DOCX, EPUB, TXT, MD**
 
 ![Clicking a citation highlights the exact lines in the 1859 edition of On the Origin of Species](demo/docs-with-proof/proof.gif)
 
-**[Watch the 76-second demo](demo/docs-with-proof/docs-with-proof.mp4)**: real app, real answers, waiting time shortened and labelled. [How it was made](demo/README.md).
+**[Watch the 76-second demo](demo/docs-with-proof/docs-with-proof.mp4)**: real app, real answers, waiting time shortened and labeled. [How it was made](demo/README.md).
 
 > **Q:** Who saved the fleet during the storm?
 > **A:** The harbor master, Elena Ruiz, saved most of the fleet by ordering every vessel to leave the bay [1].
@@ -104,3 +104,7 @@ frontend/      Next.js app: sessions, uploads, chat, proof cards, PDF viewer
 docs/          architecture diagrams (Mermaid)
 demo/          demo video, its recording playbooks and the compositor
 ```
+
+## License
+
+[MIT](LICENSE). PyMuPDF, used to read PDFs, has its own license (AGPL or commercial).

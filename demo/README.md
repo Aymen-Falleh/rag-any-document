@@ -8,7 +8,7 @@ The book is the 1859 first edition of *On the Origin of Species* (public domain)
 
 ## Rebuild
 
-Needs the app on `localhost:3000`, ffmpeg, and the `ndemo` skill in `~/tools/ndemo`.
+Needs the app on `localhost:3000`, ffmpeg, and the `ndemo` screen recorder in `~/tools/ndemo` (not included here).
 
 ```bash
 cd demo/docs-with-proof
