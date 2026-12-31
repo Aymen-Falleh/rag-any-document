@@ -60,7 +60,9 @@ for book in books:
             cited = {p for e in ev for p in range(e["page_start"], e["page_end"] + 1)}
             # fair: proof is correct if it sits on a ground-truth page OR the verified
             # quote itself states one of the required facts
-            quote_states_fact = any(re.search(f, e["quote"], re.IGNORECASE) for e in ev for f in facts)
+            quote_states_fact = any(
+                re.search(f, e["quote"], re.IGNORECASE) for e in ev for f in facts
+            )
             loc_ok = bool(cited & gp) or quote_states_fact
         ok = facts_ok and loc_ok
         results.append(
